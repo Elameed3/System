@@ -148,3 +148,61 @@ dialog.zoom-dialog form{min-height:calc(100dvh - 36px);align-content:center;just
 dialog.zoom-dialog .pic.big,dialog.zoom-dialog .prod{width:min(94vw,1200px);height:min(76dvh,850px);max-height:none;object-fit:contain;background:#101722;border-radius:14px}
 dialog.zoom-dialog button{min-width:150px}
 @media print{ @page{size:72mm auto;margin:3mm} #receipt{width:66mm;margin:0 auto;font-family:Arial,Tahoma,sans-serif;font-size:11px;line-height:1.45} #receipt h2{font-size:17px;margin:4px 0} #receipt p{margin:5px 0} #receipt table{width:100%;border-collapse:collapse;font-size:10px} #receipt th,#receipt td{padding:3px 2px;border-bottom:1px dashed #777;text-align:center} #receipt .rlogo{width:72px;max-height:55px;object-fit:contain} }
+
+/* ===== v7: ضبط الواجهة (الأزرار + أيقونات الهيدر + الصيانة) ===== */
+button{min-height:40px;line-height:1.3;font-size:.95rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+input,select{min-height:40px}
+textarea{width:100%}
+header .acts button{min-height:38px;padding:6px 14px;font-size:.9rem}
+header #theme{min-width:96px}
+header nav{gap:8px}
+header nav button{min-height:40px;padding:8px 14px;gap:7px;font-size:.92rem;border-radius:12px}
+header nav button svg{width:20px;height:20px;flex:0 0 20px;display:block}
+header nav button span{line-height:1}
+.grid button{display:block;white-space:normal;min-height:0}
+.qty button,.ln .del{min-height:32px;min-width:32px;padding:2px 10px}
+.quick button{min-height:34px}
+.seg button{min-height:38px}
+.bar button{min-height:42px}
+.bar input{min-height:42px}
+.chips button{min-height:36px;padding:6px 14px;font-size:.9rem}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.subtabs button{min-height:38px;padding:6px 18px}
+.form-actions button{min-height:44px}
+dialog.wide-dialog{width:min(560px,94vw);max-height:90vh;overflow:auto}
+.rep-acts{display:flex;gap:6px;flex-wrap:wrap}
+.rep-acts button{min-height:34px;padding:5px 12px;font-size:.85rem;border-radius:8px}
+.rep-table td small{display:block;opacity:.7;font-size:.78rem}
+.st{display:inline-block;padding:3px 12px;border-radius:20px;font-weight:700;font-size:.82rem;background:rgba(127,127,127,.18);white-space:nowrap}
+.st.ready{background:#d9f2e0;color:#146c2e}.st.done{background:#dbe7ff;color:#1d4ba3}.st.fail{background:#fde1df;color:var(--red)}
+[data-theme=dark] .st.ready{background:#12351f;color:#7be39b}[data-theme=dark] .st.done{background:#17294d;color:#9dbcff}[data-theme=dark] .st.fail{background:#4a1a18;color:#ff9b94}
+#priceBox{padding:10px 12px;border:1px dashed var(--gold);border-radius:12px;background:rgba(201,154,46,.08)}
+@media(max-width:700px){
+ button{min-height:44px}
+ header .acts button{min-height:38px;padding:6px 12px}
+ header nav button{min-height:46px;padding:8px 14px;flex-direction:column;gap:3px;font-size:.78rem}
+ header nav button svg{width:22px;height:22px;flex-basis:22px}
+ .rep-acts button{min-height:40px;flex:1 1 auto}
+ .qty button,.ln .del{min-height:36px;min-width:36px}
+}
+
+/* ===== v8: نافذة الصيانة عريضة بدون سكرول ===== */
+dialog.wide-dialog{width:min(980px,96vw);max-height:none;overflow:visible;padding:16px 20px}
+dialog.wide-dialog form{grid-template-columns:repeat(3,1fr);gap:6px 14px;align-items:start}
+dialog.wide-dialog form>h3{grid-column:1/-1;margin:0 0 2px}
+dialog.wide-dialog form>p{grid-column:1/-1;margin:0}
+dialog.wide-dialog form>label{margin:0;gap:3px;font-size:.9rem}
+dialog.wide-dialog form>label:has(textarea),dialog.wide-dialog form>.private,dialog.wide-dialog form>.form-actions,dialog.wide-dialog form>#faultBox,dialog.wide-dialog form>#priceBox{grid-column:1/-1}
+dialog.wide-dialog textarea{min-height:56px;height:56px;resize:none}
+dialog.wide-dialog input,dialog.wide-dialog select{margin:0;min-height:38px;padding:6px 12px}
+dialog.wide-dialog .form-actions{margin-top:4px}
+@media(max-width:900px){dialog.wide-dialog form{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){dialog.wide-dialog{width:96vw;max-height:92dvh;overflow:auto}dialog.wide-dialog form{grid-template-columns:1fr}}
+@media(max-height:620px) and (min-width:601px){dialog.wide-dialog{max-height:96dvh;overflow:auto}}
+
+/* ===== v9: أزرار النسخ الاحتياطي + مكان الرسائل ===== */
+.cards section button{width:100%;min-width:0;white-space:normal;text-align:center;padding:10px 14px;line-height:1.5;min-height:44px}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#toast{left:50%;right:auto;bottom:24px;transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);text-align:center;border-right:0;border-bottom:3px solid var(--gold)}
+#toast:not(:empty){animation:toastIn .25s}
+@media(max-width:700px){#toast{left:50%;right:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
