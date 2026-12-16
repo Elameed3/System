@@ -80,7 +80,7 @@ pages.repairs=async()=>{
 };
 
 /* الإعدادات: تبويبات فرعية (الإعدادات / المستخدمين / السجل) */
-(()=>{const subs=[['settings','الإعدادات'],['users','المستخدمين'],['log','السجل']];
+(()=>{const subs=[['settings','الإعدادات'],['categories','الأقسام'],['users','المستخدمين'],['log','السجل']];
 for(const [k] of subs){const orig=pages[k];if(!orig)continue;
  pages[k]=async(...a)=>{const r=await orig(...a);
   if(user.role!=='admin')return r;
