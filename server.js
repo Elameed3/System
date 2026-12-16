@@ -136,7 +136,7 @@ const lockLeft=(m,k,max,now)=>{const e=m.get(k);if(!e)return 0;if(e.until&&e.unt
 const bump=(m,k,max,now)=>{let e=m.get(k);if(!e||now-e.at>LOGIN_WINDOW)e={n:0,at:now};e.n++;e.at=now;if(e.n>=max){e.until=now+LOGIN_WINDOW;e.n=0}m.set(k,e)};
 // ===== سجل النظام (آخر 400 عملية، الأقدم بيتمسح تلقائياً) =====
 const LOG_MAX=400;
-const L_ENT={invoices:'فاتورة',items:'صنف',debts:'مديونية',repairs:'صيانة',customers:'عميل',suppliers:'مورد',purchases:'فاتورة شراء',expenses:'مصروف',users:'مستخدم',settings:'الإعدادات',password:'كلمة المرور'};
+const L_ENT={invoices:'فاتورة',items:'صنف',debts:'مديونية',repairs:'صيانة',customers:'عميل',suppliers:'مورد',purchases:'فاتورة شراء',expenses:'مصروف',users:'مستخدم',categories:'قسم',settings:'الإعدادات',password:'كلمة المرور'};
 const L_SUB={returns:'مرتجع على',pay:'سداد',payments:'تحصيل من',otp:'إرسال كود تسليم',check:'فحص',deliver:'تسليم',invoice:'إنشاء فاتورة من',resend:'إعادة إرسال واتساب'};
 const L_VERB={POST:'إضافة',PUT:'تعديل',DELETE:'حذف'};
 const logLabel=(m,path)=>{const p=path.replace(/^\/api\//,'').split('/').filter(Boolean),ent=L_ENT[p[0]]||p[0];
@@ -180,7 +180,7 @@ function readZip(buf){let e=buf.length-22;while(e>=0&&buf.readUInt32LE(e)!==0x06
 // ObjectId و Date بيتحفظوا بعلامات عشان الاستعادة ترجّعهم زي ما كانوا بالظبط
 const bsonOut=function(k,v){const o=this[k];if(o instanceof ObjectId)return {$oid:String(o)};if(o instanceof Date)return {$date:o.toISOString()};return v};
 const bsonIn=(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const ks=Object.keys(v);if(ks.length===1&&ks[0]==='$oid')return new ObjectId(v.$oid);if(ks.length===1&&ks[0]==='$date')return new Date(v.$date)}return v};
-const backupModels=()=>[['users',User],['items',Item],['invoices',Invoice],['counters',Counter],['customers',Customer],['suppliers',Supplier],['purchases',Purchase],['payments',Payment],['repairs',Repair],['expenses',Expense],['settings',Setting],['logs',Log]];
+const backupModels=()=>[['users',User],['items',Item],['invoices',Invoice],['counters',Counter],['customers',Customer],['suppliers',Supplier],['purchases',Purchase],['payments',Payment],['repairs',Repair],['expenses',Expense],['settings',Setting],['categories',Category],['logs',Log]];
 const IMG_RE=/^data:([\w.+-]+\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/,IMG_EXT={'image/webp':'webp','image/jpeg':'jpg','image/png':'png','image/gif':'gif'};
 app.get('/api/backup',auth(true),h(async(q,r)=>{
  const files=[],counts={};
@@ -197,7 +197,7 @@ app.post('/api/restore',auth(true),express.raw({type:()=>true,limit:'500mb'}),h(
  const z=readZip(q.body),mf=z.get('manifest.json');if(!mf)fail('هذا ليس ملف نسخة احتياطية صالح');
  let man;try{man=JSON.parse(mf.toString('utf8'))}catch{fail('ملف النسخة تالف')}if(man.app!=='al-ameed-pos')fail('هذا ليس ملف نسخة احتياطية صالح');
  const data=[];
- for(const [name,M] of backupModels()){const f=z.get(`data/${name}.json`);if(!f){if(name==='logs'){data.push([M,[]]);continue}fail('الملف ناقص: '+name)}
+ for(const [name,M] of backupModels()){const f=z.get(`data/${name}.json`);if(!f){if(name==='logs'||name==='categories'){data.push([M,[]]);continue}fail('الملف ناقص: '+name)}
   let docs;try{docs=JSON.parse(f.toString('utf8'),bsonIn)}catch{fail('ملف تالف: '+name)}if(!Array.isArray(docs))fail('ملف تالف: '+name);
   for(const d of docs)if(d&&d.image&&d.image.$file){const b=z.get(d.image.$file);if(!b)fail('صورة ناقصة: '+d.image.$file);d.image=`data:${d.image.$mime};base64,${b.toString('base64')}`}
   data.push([M,docs])}
@@ -223,8 +223,8 @@ const itemList=filter=>Item.aggregate([{$match:filter},{$sort:{name:1}},{$addFie
 app.get('/api/items/:id/image',h(async(q,r)=>{if(!q.session.uid)return r.status(401).end();const i=await Item.findById(q.params.id).select('image').lean();if(!i?.image)return r.status(404).end();r.set('Cache-Control','private, max-age=31536000, immutable').type('image/webp').send(Buffer.from(i.image.split(',')[1],'base64'))}));
 app.get('/api/items',auth(),h(async(q,r)=>{const l=await itemList({});if(q.user.role!=='admin'&&!(q.user.permissions||[]).includes('profit'))l.forEach(i=>delete i.cost);r.json(l)}));
 const pick=b=>({name:b.name,code:b.code,category:b.category,price:b.price,minPrice:Math.min(Math.max(0,Number(b.minPrice)||0),Number(b.price)||0),cost:b.cost||0,stock:b.stock||0,image:b.image||''});
-app.post('/api/items',auth(true),h(async(q,r)=>r.json(await Item.create(pick(q.body)))));
-app.put('/api/items/:id',auth(false,'price'),h(async(q,r)=>{const v=await Item.findById(q.params.id);if(!v)fail('الصنف غير موجود');if(q.user.role==='admin'){const d=pick(q.body);if(d.image&&!d.image.startsWith('data:'))delete d.image;Object.assign(v,d)}else{const np=Math.max(0,Number(q.body.price)||0);if(v.minPrice>0&&np<v.minPrice)fail('السعر أقل من الحد الأدنى للبيع ('+v.minPrice+')');v.price=np}await v.save();r.json(v)}));
+app.post('/api/items',auth(true),h(async(q,r)=>{await checkCat(q.body);r.json(await Item.create(pick(q.body)))}));
+app.put('/api/items/:id',auth(false,'price'),h(async(q,r)=>{const v=await Item.findById(q.params.id);if(!v)fail('الصنف غير موجود');if(q.user.role==='admin'){await checkCat(q.body);const d=pick(q.body);if(d.image&&!d.image.startsWith('data:'))delete d.image;Object.assign(v,d)}else{const np=Math.max(0,Number(q.body.price)||0);if(v.minPrice>0&&np<v.minPrice)fail('السعر أقل من الحد الأدنى للبيع ('+v.minPrice+')');v.price=np}await v.save();r.json(v)}));
 app.delete('/api/items/:id',auth(true),h(async(q,r)=>r.json(await Item.findByIdAndDelete(q.params.id))));
 
 app.post('/api/invoices',auth(false,'sell'),h(async(q,r)=>{
@@ -424,6 +424,16 @@ const exp=b=>({title:b.title,amount:b.amount});
 app.post('/api/expenses',auth(true),h(async(q,r)=>r.json(await Expense.create(exp(q.body)))));
 app.put('/api/expenses/:id',auth(true),h(async(q,r)=>r.json(await Expense.findByIdAndUpdate(q.params.id,exp(q.body),{runValidators:true}))));
 app.delete('/api/expenses/:id',auth(true),h(async(q,r)=>r.json(await Expense.findByIdAndDelete(q.params.id))));
+// الأقسام: بتتدار من الإعدادات، والصنف بيختار قسم منها بدل ما يتكتب باليد
+const Category=model('Category',new Schema({name:{type:String,required:true,trim:true,maxlength:60,unique:true}},{timestamps:true}));
+const catName=v=>String(v??'').trim().replace(/\s+/g,' ');
+// أول مرة: نكوّن قائمة الأقسام من الأقسام المكتوبة قبل كده على الأصناف
+const seedCats=async()=>{if(await Category.estimatedDocumentCount())return;const old=(await Item.distinct('category')).map(catName).filter(Boolean);if(old.length)await Category.insertMany([...new Set(old)].map(name=>({name})),{ordered:false}).catch(()=>{})};
+async function checkCat(b){b.category=catName(b.category);if(!b.category)return;await seedCats();if(!await Category.exists({name:b.category}))fail('القسم "'+b.category+'" غير موجود، أضفه أولاً من الإعدادات ← الأقسام')}
+app.get('/api/categories',auth(),h(async(q,r)=>{await seedCats();const [list,counts]=await Promise.all([Category.find().sort('name').lean(),Item.aggregate([{$match:{category:{$nin:[null,'']}}},{$group:{_id:'$category',n:{$sum:1}}}])]),m=new Map(counts.map(x=>[x._id,x.n]));r.json(list.map(c=>({...c,count:m.get(c.name)||0})))}));
+app.post('/api/categories',auth(true),h(async(q,r)=>{const name=catName(q.body.name);if(!name)fail('اكتب اسم القسم');if(name.length>60)fail('اسم القسم طويل');if(await Category.exists({name}))fail('القسم موجود بالفعل');r.json(await Category.create({name}))}));
+app.put('/api/categories/:id',auth(true),h(async(q,r)=>{const c=await Category.findById(q.params.id);if(!c)fail('القسم غير موجود');const name=catName(q.body.name);if(!name)fail('اكتب اسم القسم');if(name.length>60)fail('اسم القسم طويل');if(name!==c.name){if(await Category.exists({name,_id:{$ne:c._id}}))fail('القسم موجود بالفعل');const old=c.name;c.name=name;await c.save();await Item.updateMany({category:old},{$set:{category:name}})}r.json(c)}));
+app.delete('/api/categories/:id',auth(true),h(async(q,r)=>{const c=await Category.findByIdAndDelete(q.params.id);if(c)await Item.updateMany({category:c.name},{$set:{category:''}});r.json({})}));
 app.get('/api/settings',auth(),h(async(q,r)=>r.json(await Setting.findById('shop')||{})));
 app.put('/api/settings',auth(true),h(async(q,r)=>{const {name,phone,address,footer}=q.body,taxRate=Math.min(100,Math.max(0,Number(q.body.taxRate)||0)),lowStock=q.body.lowStock===''||q.body.lowStock===undefined?5:Math.max(0,Number(q.body.lowStock)||0);await Setting.updateOne({_id:'shop'},{name,phone,address,footer,taxRate,lowStock},{upsert:true});r.json({})}));
 app.put('/api/password',auth(true),h(async(q,r)=>{if(!await bcrypt.compare(String(q.body.old),q.user.password))fail('كلمة المرور الحالية غير صحيحة');if(String(q.body.password).length<4)fail('كلمة المرور قصيرة');q.user.password=await bcrypt.hash(String(q.body.password),10);await q.user.save();r.json({})}));
